@@ -3,7 +3,7 @@ name: Build SA-MP Launcher APK
 on:
   push:
     branches: [ main ]
-  workflow_dispatch: # برای اجرای دستی
+  workflow_dispatch:
 
 jobs:
   build:
@@ -24,17 +24,25 @@ jobs:
         with:
           packages: 'platform-tools'
 
-      - name: Accept Licenses & Install NDK + CMake
+      - name: Install NDK & CMake
         run: |
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          # نصب NDK مورد نیاز (هر دو نسخه برای اطمینان)
-          sdkmanager --install "ndk;21.4.7075529" "ndk;26.2.11394342" "cmake;3.22.1"
+          sdkmanager --install "ndk;26.2.11394342" "cmake;3.22.1"
+
+      - name: Generate Dummy Keystore
+        run: |
+          keytool -genkey -v -keystore release.keystore -keyalg RSA -keysize 2048 -validity 10000 -alias key0 -storepass 123456 -keypass 123456 -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
       - name: Build Release APK
-        run: ./gradlew assembleVer_releaseRelease --stacktrace
+        run: |
+          ./gradlew assembleVer_releaseRelease \
+          -Pandroid.injected.signing.store.file=$(pwd)/release.keystore \
+          -Pandroid.injected.signing.store.password=123456 \
+          -Pandroid.injected.signing.key.alias=key0 \
+          -Pandroid.injected.signing.key.password=123456
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
