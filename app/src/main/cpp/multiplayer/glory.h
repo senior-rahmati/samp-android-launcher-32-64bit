@@ -4,7 +4,7 @@
 
 struct Glory
 {
-    std::string szHost = "play.glory-rp.ir";
+    std::string szHost = "life-game.ir";
     int iPort = 7777;
 };
 
